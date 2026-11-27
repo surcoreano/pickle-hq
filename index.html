@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>🥒 피클 합동 비서실</title>
+<meta name="description" content="여러 피클이 함께 쓰는 실시간 공유 보드 — 피클 현황, 안건·메모, 공동 할 일." />
+<meta name="theme-color" content="#0f7b47" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A5%92%3C/text%3E%3C/svg%3E" />
+<style>
+  :root{
+    --bg:#f5f7f3;
+    --card:#ffffff;
+    --ink:#12211a;
+    --ink-2:#3d4f45;
+    --muted:#75857b;
+    --line:#e3e8e0;
+    --line-2:#eff2ec;
+    --brand:#0f7b47;
+    --brand-2:#12924f;
+    --brand-soft:#e7f4ec;
+    --shadow:0 1px 2px rgba(16,24,40,.04), 0 10px 30px -22px rgba(16,24,40,.35);
+    --radius:18px;
+    --radius-sm:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 480px at 8% -10%, #e8f5ec 0%, rgba(232,245,236,0) 60%),
+      radial-gradient(900px 420px at 100% 0%, #eef4e6 0%, rgba(238,244,230,0) 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    font-size:15px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  button{font:inherit;color:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:inherit}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  /* ---------- header ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    background:rgba(255,255,255,.82);
+    backdrop-filter:saturate(180%) blur(14px);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1160px; margin:0 auto; padding:10px 18px;
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;letter-spacing:-.02em;margin-right:auto}
+  .brand .logo{
+    width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:18px;
+    background:linear-gradient(145deg,#1aa85a,#7dbb2b); box-shadow:0 4px 12px -6px rgba(15,123,71,.8);
+  }
+  .brand small{display:block;font-weight:600;font-size:11px;color:var(--muted);letter-spacing:0}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;
+    border:1px solid var(--line); background:#fff; border-radius:999px;
+    padding:6px 12px; font-size:13px; font-weight:600; color:var(--ink-2);
+    text-decoration:none;
+  }
+  .chip code{font-size:13px;color:var(--brand);background:var(--brand-soft);padding:1px 6px;border-radius:6px}
+  .chip:hover{border-color:#cfdccf}
+  .live{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--muted);
+        border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#c3ccc5;box-shadow:0 0 0 0 rgba(18,146,79,.5)}
+  .live.on{color:#0f7b47;border-color:#c7e6d3;background:#f2fbf5}
+  .live.on .dot{background:#12a150;animation:pulse 2.4s infinite}
+  .live.off{color:#b45309;border-color:#f0dfc2;background:#fdf8ef}
+  .live.off .dot{background:#f0a92e}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,161,80,.45)}70%{box-shadow:0 0 0 7px rgba(18,161,80,0)}100%{box-shadow:0 0 0 0 rgba(18,161,80,0)}}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    border-radius:11px;border:1px solid var(--line);background:#fff;
+    padding:8px 13px;font-size:13.5px;font-weight:700;color:var(--ink-2);
+    transition:transform .06s ease, border-color .15s ease, background .15s ease;
+  }
+  .btn:hover{border-color:#cfdccf;background:#fbfdfa}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{
+    background:linear-gradient(160deg,var(--brand-2),var(--brand));color:#fff;border-color:transparent;
+    box-shadow:0 8px 18px -12px rgba(15,123,71,.9);
+  }
+  .btn-primary:hover{background:linear-gradient(160deg,#13a257,#0e7143)}
+  .btn-ghost{background:transparent;border-color:transparent;color:var(--muted);padding:6px 8px}
+  .btn-ghost:hover{background:#f1f5ef;color:var(--ink-2)}
+  .btn-sm{padding:5px 9px;font-size:12.5px;border-radius:9px}
+  .icon-btn{border:none;background:transparent;padding:4px 6px;border-radius:8px;color:var(--muted);font-size:15px;line-height:1}
+  .icon-btn:hover{background:#f1f5ef;color:#c2410c}
+
+  /* ---------- layout ---------- */
+  main{max-width:1160px;margin:0 auto;padding:22px 18px 80px;display:grid;gap:22px}
+  .notice{
+    display:flex;align-items:flex-start;gap:10px;
+    background:linear-gradient(150deg,#f0faf3,#f7fbf2);
+    border:1px solid #d9ebdd;border-radius:var(--radius);
+    padding:13px 15px;font-size:13.5px;color:#33513f;
+  }
+  .notice b{color:#0f7b47}
+  .notice .close{margin-left:auto}
+  section.card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;
+  }
+  .sec-head{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:15px 18px;border-bottom:1px solid var(--line-2);
+  }
+  .sec-head h2{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+  .sec-head .count{
+    font-size:11.5px;font-weight:800;color:var(--brand);background:var(--brand-soft);
+    border-radius:999px;padding:1px 8px
+  }
+  .sec-head .hint{margin-left:auto;font-size:12px;color:var(--muted)}
+  .sec-body{padding:16px 18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:13px}
+
+  /* ---------- pickle cards ---------- */
+  .p-card{
+    border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px;background:#fff;
+    display:flex;flex-direction:column;gap:9px;transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .p-card:hover{border-color:#d3ded2;box-shadow:0 8px 22px -20px rgba(16,24,40,.5)}
+  .p-card.mine{border-color:#bfe3cb;background:linear-gradient(180deg,#f7fdf9,#fff)}
+  .p-top{display:flex;align-items:center;gap:10px}
+  .avatar{
+    width:40px;height:40px;flex:0 0 40px;border-radius:13px;display:grid;place-items:center;font-size:21px;
+    background:#f3f6f1;border:1px solid var(--line-2);
+  }
+  .p-card.mine .avatar{background:#e9f7ee;border-color:#d3ecdc}
+  .p-name{font-weight:800;font-size:14.5px;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+  .p-owner{font-size:12px;color:var(--muted)}
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;border-radius:999px;
+    font-size:11.5px;font-weight:800;padding:2px 9px;border:1px solid transparent;align-self:flex-start;
+  }
+  .st-slate{background:#f1f4f2;color:#52645a;border-color:#e4e9e3}
+  .st-green{background:#e9f8ee;color:#0d7a45;border-color:#d2eedb}
+  .st-violet{background:#f3efff;color:#6d3fc4;border-color:#e6ddff}
+  .st-amber{background:#fdf5e5;color:#96650c;border-color:#f6e8c9}
+  .st-sky{background:#eaf5fd;color:#0b6b9c;border-color:#d5eaf8}
+  .st-pink{background:#fdeff4;color:#b0295f;border-color:#f9dbe6}
+  .p-msg{font-size:13px;color:var(--ink-2);min-height:20px;white-space:pre-wrap;word-break:break-word}
+  .p-msg.empty{color:#a9b5ac;font-style:italic}
+  .p-foot{margin-top:auto;display:flex;align-items:center;gap:8px}
+  .p-time{font-size:11.5px;color:#93a19a;margin-right:auto}
+  .editor{margin-top:4px;padding-top:11px;border-top:1px dashed var(--line);display:grid;gap:8px}
+  .status-picks{display:flex;flex-wrap:wrap;gap:6px}
+  .status-picks button{
+    border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:var(--ink-2)
+  }
+  .status-picks button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .editor .row{display:flex;gap:8px}
+  input[type=text],input[type=search],select,textarea{
+    width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 11px;font-size:13.5px;
+    outline:none;transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input[type=text]:focus,select:focus,textarea:focus{border-color:#9fd0b2;box-shadow:0 0 0 3px rgba(18,146,79,.12)}
+  textarea{resize:vertical;min-height:66px;line-height:1.5}
+
+  /* ---------- notes ---------- */
+  .filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+  .filter{
+    border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;
+    font-size:12.5px;font-weight:700;color:var(--ink-2)
+  }
+  .filter[aria-pressed="true"]{background:#12211a;border-color:#12211a;color:#fff}
+  .composer{display:grid;gap:8px;margin-bottom:16px}
+  .composer .row{display:flex;gap:8px;flex-wrap:wrap}
+  .composer .row > input[type=text]{flex:1 1 200px}
+  .composer .row > select{flex:0 0 110px}
+  .composer .row > button{flex:0 0 auto}
+  .cat-안건{color:#b91c1c;background:#fdeeee;border-color:#f8d9d9}
+  .cat-메모{color:#52645a;background:#f1f4f2;border-color:#e4e9e3}
+  .cat-전달{color:#0b6b9c;background:#eaf5fd;border-color:#d5eaf8}
+  .cat-아이디어{color:#96650c;background:#fdf5e5;border-color:#f6e8c9}
+  .note-list{display:grid;gap:10px}
+  .note{
+    border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 14px;background:#fff;position:relative;
+  }
+  .note.pinned{border-color:#e7d6a8;background:linear-gradient(180deg,#fffdf6,#fff)}
+  .note-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+  .note-title{font-weight:800;font-size:14px;letter-spacing:-.01em;word-break:break-word}
+  .note-body{font-size:13.5px;color:var(--ink-2);white-space:pre-wrap;word-break:break-word}
+  .note-meta{margin-top:8px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:#93a19a}
+  .note-actions{margin-left:auto;display:flex;gap:2px}
+
+  /* ---------- todos ---------- */
+  .todo-add{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .todo-add input[type=text]:first-child{flex:1 1 220px}
+  .todo-add input[type=text].assignee{flex:0 1 150px}
+  .todo-list{display:grid;gap:8px}
+  .todo{
+    display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;background:#fff;
+  }
+  .todo.done{background:#fbfdfb;border-color:var(--line-2)}
+  .todo input[type=checkbox]{width:19px;height:19px;flex:0 0 19px;accent-color:var(--brand);cursor:pointer}
+  .todo .t-title{flex:1 1 auto;font-size:14px;word-break:break-word}
+  .todo.done .t-title{text-decoration:line-through;color:#a4b1a8}
+  .todo .who{font-size:11.5px;font-weight:700;color:#4b6b58;background:#eef5ef;border-radius:999px;padding:2px 8px;flex:0 0 auto}
+
+  .empty{
+    border:1.5px dashed #dbe4da;border-radius:var(--radius-sm);padding:26px 18px;text-align:center;color:var(--muted);
+    font-size:13.5px;background:linear-gradient(180deg,#fcfdfb,#fff);
+  }
+  .empty .big{font-size:26px;display:block;margin-bottom:6px}
+
+  /* ---------- modal ---------- */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(14,26,20,.42);backdrop-filter:blur(3px);
+    display:none;align-items:center;justify-content:center;padding:18px;z-index:60;
+  }
+  .modal-bg.show{display:flex}
+  .modal{
+    background:#fff;border-radius:20px;width:100%;max-width:420px;padding:20px;
+    box-shadow:0 30px 80px -30px rgba(9,20,14,.6);max-height:90vh;overflow:auto;
+  }
+  .modal h3{margin:0 0 4px;font-size:17px;letter-spacing:-.02em}
+  .modal p.sub{margin:0 0 16px;font-size:13px;color:var(--muted)}
+  .field{display:grid;gap:5px;margin-bottom:12px}
+  .field label{font-size:12.5px;font-weight:800;color:var(--ink-2)}
+  .emoji-grid{display:flex;gap:6px;flex-wrap:wrap}
+  .emoji-grid button{
+    width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:18px;display:grid;place-items:center
+  }
+  .emoji-grid button[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 2px rgba(18,146,79,.15)}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+
+  /* ---------- toast ---------- */
+  #toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:80;display:grid;gap:8px;width:min(420px,92vw)}
+  .toast{
+    background:#12211a;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;
+    box-shadow:0 14px 34px -18px rgba(0,0,0,.7);animation:rise .18s ease-out;
+  }
+  .toast.err{background:#8f1d20}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  footer{max-width:1160px;margin:0 auto;padding:0 18px 40px;color:#9aa8a0;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  footer a{color:#7d8f84}
+
+  @media (max-width:640px){
+    .sec-head .hint{display:none}
+    .topbar-inner{gap:8px}
+    .brand{font-size:16px}
+    .chip.hide-sm{display:none}
+    .grid{grid-template-columns:1fr 1fr}
+    @media (max-width:430px){.grid{grid-template-columns:1fr}}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="logo">🥒</span>
+      <span>피클 합동 비서실<small>Pickles' shared desk</small></span>
+    </div>
+    <a class="chip" href="#" id="roomChip" title="방 링크 복사">
+      방 <code id="roomLabel">default</code> <span aria-hidden="true">🔗</span>
+    </a>
+    <button class="btn btn-sm hide-sm" id="btnSwitchRoom" type="button">방 바꾸기</button>
+    <span class="live" id="live"><span class="dot" aria-hidden="true"></span><span id="liveText">연결 중…</span></span>
+    <button class="btn btn-sm btn-primary" id="btnProfile" type="button">내 피클</button>
+  </div>
+</header>
+
+<main>
+  <div class="notice" id="notice">
+    <span aria-hidden="true">💡</span>
+    <div>
+      <b>처음이시죠?</b> 오른쪽 위 <b>내 피클</b>을 눌러 이름·이모지를 정하면 위 현황판에 내 카드가 생깁니다.
+      같은 방 코드로 들어온 피클들과 실시간으로 공유됩니다. <b>방</b>을 누르면 이 방의 링크가 복사됩니다.
+    </div>
+    <button class="icon-btn close" id="noticeClose" type="button" aria-label="안내 닫기">✕</button>
+  </div>
+
+  <!-- 피클 현황판 -->
+  <section class="card" id="secPickles">
+    <div class="sec-head">
+      <h2>🥒 피클 현황판 <span class="count" id="pickleCount">0</span></h2>
+      <span class="hint">내 카드의 <b>편집</b>을 눌러 상태와 한마디를 바꾸세요</span>
+    </div>
+    <div class="sec-body">
+      <div class="grid" id="pickleGrid"></div>
+    </div>
+  </section>
+
+  <!-- 안건 · 메모 -->
+  <section class="card" id="secNotes">
+    <div class="sec-head">
+      <h2>📋 안건 · 메모 보드 <span class="count" id="noteCount">0</span></h2>
+      <span class="hint">중요한 글은 ★로 고정하면 위에 남습니다</span>
+    </div>
+    <div class="sec-body">
+      <div class="filters" id="noteFilters">
+        <button class="filter" data-cat="전체" aria-pressed="true" type="button">전체</button>
+        <button class="filter" data-cat="안건" aria-pressed="false" type="button">안건</button>
+        <button class="filter" data-cat="메모" aria-pressed="false" type="button">메모</button>
+        <button class="filter" data-cat="전달" aria-pressed="false" type="button">전달</button>
+        <button class="filter" data-cat="아이디어" aria-pressed="false" type="button">아이디어</button>
+      </div>
+      <form class="composer" id="noteForm">
+        <div class="row">
+          <select id="noteCat" aria-label="분류">
+            <option value="안건">안건</option>
+            <option value="메모" selected>메모</option>
+            <option value="전달">전달</option>
+            <option value="아이디어">아이디어</option>
+          </select>
+          <input type="text" id="noteTitle" placeholder="제목 — 예: 1월 오사카 숙소 최종 확인" maxlength="80" required />
+        </div>
+        <textarea id="noteBody" placeholder="내용 (선택)" maxlength="1000"></textarea>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn btn-primary" type="submit">올리기</button>
+        </div>
+      </form>
+      <div class="note-list" id="noteList"></div>
+    </div>
+  </section>
+
+  <!-- 공동 할 일 -->
+  <section class="card" id="secTodos">
+    <div class="sec-head">
+      <h2>✅ 공동 할 일 <span class="count" id="todoCount">0</span></h2>
+      <span class="hint">담당 피클을 적어 두면 서로 무엇을 맡았는지 보입니다</span>
+    </div>
+    <div class="sec-body">
+      <form class="todo-add" id="todoForm">
+        <input type="text" id="todoTitle" placeholder="할 일 — 예: 오사카 APA 호텔 취소 기한 확인" maxlength="120" required />
+        <input type="text" id="todoAssignee" class="assignee" placeholder="담당 (선택)" list="pickleNames" maxlength="40" />
+        <datalist id="pickleNames"></datalist>
+        <button class="btn btn-primary" type="submit">추가</button>
+      </form>
+      <div class="todo-list" id="todoList"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>🥒 피클 합동 비서실</span>
+  <span>·</span>
+  <span>Supabase 실시간 동기화</span>
+  <span>·</span>
+  <a href="https://github.com/surcoreano/pickle-hq" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<!-- 내 피클 설정 -->
+<div class="modal-bg" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+  <div class="modal">
+    <h3 id="profileTitle">내 피클 설정</h3>
+    <p class="sub">이 브라우저에만 저장됩니다. 이름은 방 안에서 나를 구분하는 데 쓰입니다.</p>
+    <div class="field">
+      <label for="pfName">피클 이름</label>
+      <input type="text" id="pfName" placeholder="예: 비서실장 피클" maxlength="24" />
+    </div>
+    <div class="field">
+      <label for="pfOwner">주인 이름</label>
+      <input type="text" id="pfOwner" placeholder="예: 인혁" maxlength="24" />
+    </div>
+    <div class="field">
+      <label>이모지</label>
+      <div class="emoji-grid" id="pfEmoji"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" type="button" data-close>취소</button>
+      <button class="btn btn-primary" type="button" id="pfSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 방 전환 -->
+<div class="modal-bg" id="roomModal" role="dialog" aria-modal="true" aria-labelledby="roomTitle">
+  <div class="modal">
+    <h3 id="roomTitle">방 바꾸기</h3>
+    <p class="sub">방 코드가 같으면 같은 보드를 봅니다. 새 코드를 넣으면 새 방이 만들어집니다.</p>
+    <div class="field">
+      <label for="rfCode">방 코드 (영문·숫자·- _)</label>
+      <input type="text" id="rfCode" maxlength="32" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn" type="button" data-close>취소</button>
+      <button class="btn btn-primary" type="button" id="rfGo">이동</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ── 설정 ───────────────────────────────────────────────
+  // 공개용 anon 키입니다(클라이언트에 노출되어도 되는 키). service_role 키는 절대 넣지 마세요.
+  const SUPABASE_URL = 'https://teujpheycdoticrccxex.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRldWpwaGV5Y2RvdGljcmNjeGV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDAyODEsImV4cCI6MjExMTMxNjI4MX0.nLedavu7bTTJ_3jgqRMO4Q7Bw-YPGesO62DdU0dYRdE';
+
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    realtime: { params: { eventsPerSecond: 8 } }
+  });
+
+  const STATUSES = [
+    { key: '대기중', cls: 'st-slate', icon: '💤' },
+    { key: '업무중', cls: 'st-green', icon: '⚡' },
+    { key: '조사중', cls: 'st-violet', icon: '🔍' },
+    { key: '회의중', cls: 'st-amber', icon: '💬' },
+    { key: '외출중', cls: 'st-sky', icon: '🚶' },
+    { key: '휴식중', cls: 'st-pink', icon: '☕' }
+  ];
+  const EMOJIS = ['🥒', '🌱', '🍀', '🧭', '📎', '🗂️', '🧠', '🛠️', '📮', '🧉', '🐥', '🌙', '☕', '🍋', '🎈', '🦔'];
+  const CATS = ['안건', '메모', '전달', '아이디어'];
+  const LS_PROFILE = 'pickle-hq:profile';
+  const LS_NOTICE = 'pickle-hq:notice-closed';
+
+  const state = {
+    room: 'default',
+    me: null,
+    pickles: [],
+    notes: [],
+    todos: [],
+    filter: '전체',
+    editingId: null,
+    channel: null,
+    live: false
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function toast(msg, isErr) {
+    const t = el('div', 'toast' + (isErr ? ' err' : ''), msg);
+    $('#toasts').appendChild(t);
+    setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 320); }, isErr ? 4200 : 2400);
+  }
+
+  function timeAgo(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const diff = (Date.now() - d.getTime()) / 1000;
+    if (diff < 45) return '방금 전';
+    if (diff < 3600) return Math.round(diff / 60) + '분 전';
+    if (diff < 86400) return Math.round(diff / 3600) + '시간 전';
+    if (diff < 86400 * 7) return Math.round(diff / 86400) + '일 전';
+    const p = (n) => String(n).padStart(2, '0');
+    return (d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function statusMeta(key) { return STATUSES.find((s) => s.key === key) || STATUSES[0]; }
+
+  // ── 방 코드 ────────────────────────────────────────────
+  function readRoomFromUrl() {
+    const raw = new URLSearchParams(location.search).get('room') || 'default';
+    return /^[A-Za-z0-9_-]{1,32}$/.test(raw) ? raw : 'default';
+  }
+  function roomUrl(code) {
+    const u = new URL(location.href);
+    u.search = '';
+    if (code !== 'default') u.searchParams.set('room', code);
+    u.hash = '';
+    return u.toString();
+  }
+
+  // ── 내 프로필 ──────────────────────────────────────────
+  function loadProfile() {
+    try { return JSON.parse(localStorage.getItem(LS_PROFILE) || 'null'); } catch (e) { return null; }
+  }
+  function saveProfile(p) { localStorage.setItem(LS_PROFILE, JSON.stringify(p)); }
+
+  // ── 데이터 ─────────────────────────────────────────────
+  async function loadAll() {
+    const room = state.room;
+    const [p, n, t] = await Promise.all([
+      db.from('pickles').select('*').eq('room_code', room).order('updated_at', { ascending: false }),
+      db.from('notes').select('*').eq('room_code', room).order('created_at', { ascending: false }),
+      db.from('todos').select('*').eq('room_code', room).order('created_at', { ascending: true })
+    ]);
+    const err = p.error || n.error || t.error;
+    if (err) { toast('불러오기 실패: ' + err.message, true); return; }
+    state.pickles = p.data || [];
+    state.notes = n.data || [];
+    state.todos = t.data || [];
+    renderAll();
+  }
+
+  function renderAll() { renderPickles(); renderNotes(); renderTodos(); }
+
+  // ── 피클 현황판 ────────────────────────────────────────
+  function renderPickles() {
+    const grid = $('#pickleGrid');
+    grid.innerHTML = '';
+    $('#pickleCount').textContent = state.pickles.length;
+
+    if (!state.pickles.length) {
+      const e = el('div', 'empty');
+      e.innerHTML = '<span class="big">🥒</span>아직 이 방에 등록된 피클이 없습니다.<br>오른쪽 위 <b>내 피클</b>을 눌러 첫 카드를 만들어 보세요.';
+      e.style.gridColumn = '1 / -1';
+      grid.appendChild(e);
+      return;
+    }
+
+    const sorted = state.pickles.slice().sort((a, b) => {
+      const mineA = isMe(a) ? 0 : multimodalRank(a.status) + 1;
+      const mineB = isMe(b) ? 0 : multimodalRank(b.status) + 1;
+      if (mineA !== mineB) return mineA - mineB;
+      return (a.pickle_name || '').localeCompare(b.pickle_name || '');
+    });
+
+    sorted.forEach((p) => grid.appendChild(pickleCard(p)));
+    const dl = $('#pickleNames');
+    dl.innerHTML = state.pickles.map((p) => '<option value="' + esc(p.pickle_name) + '"></option>').join('');
+  }
+
+  function multimodalRank(status) {
+    const i = STATUSES.findIndex((s) => s.key === status);
+    return i < 0 ? 0 : i;
+  }
+
+  function isMe(p) { return !!state.me && p.pickle_name === state.me.name; }
+
+  function pickleCard(p) {
+    const meta = statusMeta(p.status);
+    const card = el('div', 'p-card' + (isMe(p) ? ' mine' : ''));
+
+    const top = el('div', 'p-top');
+    const av = el('div', 'avatar', p.emoji || '🥒');
+    const who = el('div');
+    const nm = el('div', 'p-name', p.pickle_name);
+    if (isMe(p)) nm.appendChild(el('span', 'badge st-green', '나'));
+    who.appendChild(nm);
+    who.appendChild(el('div', 'p-owner', p.owner_name ? p.owner_name + ' 님의 피클' : '주인 미지정'));
+    top.appendChild(av); top.appendChild(who);
+    card.appendChild(top);
+
+    const badge = el('span', 'badge ' + meta.cls, meta.icon + ' ' + p.status);
+    card.appendChild(badge);
+
+    const msg = el('div', 'p-msg' + (p.message ? '' : ' empty'), p.message || '한마디 없음');
+    card.appendChild(msg);
+
+    const foot = el('div', 'p-foot');
+    foot.appendChild(el('span', 'p-time', timeAgo(p.updated_at)));
+    if (isMe(p)) {
+      const edit = el('button', 'btn btn-sm', state.editingId === p.id ? '닫기' : '편집');
+      edit.type = 'button';
+      edit.addEventListener('click', () => {
+        state.editingId = state.editingId === p.id ? null : p.id;
+        renderPickles();
+      });
+      foot.appendChild(edit);
+    }
+    card.appendChild(foot);
+
+    if (isMe(p) && state.editingId === p.id) card.appendChild(pickleEditor(p));
+    return card;
+  }
+
+  function pickleEditor(p) {
+    const box = el('div', 'editor');
+
+    const picks = el('div', 'status-picks');
+    let picked = p.status;
+    STATUSES.forEach((s) => {
+      const b = el('button', null, s.icon + ' ' + s.key);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(s.key === picked));
+      b.addEventListener('click', () => {
+        picked = s.key;
+        picks.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      });
+      picks.appendChild(b);
+    });
+    box.appendChild(picks);
+
+    const msg = el('input');
+    msg.type = 'text';
+    msg.placeholder = '지금 하는 일 한마디 (예: 오사카 숙소 재확인 중)';
+    msg.maxLength = 120;
+    msg.value = p.message || '';
+    box.appendChild(msg);
+
+    const row = el('div', 'row');
+    const save = el('button', 'btn btn-primary btn-sm', '저장');
+    save.type = 'button';
+    save.addEventListener('click', async () => {
+      save.disabled = true;
+      const { data, error } = await db.from('pickles')
+        .update({ status: picked, message: msg.value.trim() || null, updated_at: new Date().toISOString() })
+        .eq('id', p.id).select();
+      save.disabled = false;
+      if (error) return toast('저장 실패: ' + error.message, true);
+      if (data && data[0]) applyPickle(data[0]);
+      state.editingId = null;
+      renderAll();
+      toast('내 상태를 바꿨어요');
+    });
+    row.appendChild(save);
+    box.appendChild(row);
+    return box;
+  }
+
+  // ── 안건 · 메모 ────────────────────────────────────────
+  function renderNotes() {
+    const list = $('#noteList');
+    list.innerHTML = '';
+    $('#noteCount').textContent = state.notes.length;
+
+    const shown = state.notes
+      .filter((n) => state.filter === '전체' || n.category === state.filter)
+      .sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || (new Date(b.created_at) - new Date(a.created_at)));
+
+    if (!shown.length) {
+      const e = el('div', 'empty');
+      e.innerHTML = '<span class="big">📋</span>' + (state.notes.length ? '이 분류에는 글이 없습니다.' : '아직 글이 없습니다. 위에 첫 안건이나 메모를 남겨 보세요.');
+      list.appendChild(e);
+      return;
+    }
+
+    shown.forEach((n) => {
+      const card = el('div', 'note' + (n.pinned ? ' pinned' : ''));
+
+      const head = el('div', 'note-head');
+      head.appendChild(el('span', 'badge cat-' + n.category, n.category));
+      if (n.pinned) head.appendChild(el('span', 'badge st-amber', '★ 고정'));
+      const acts = el('div', 'note-actions');
+      const pin = el('button', 'icon-btn', n.pinned ? '★' : '☆');
+      pin.type = 'button'; pin.title = n.pinned ? '고정 해제' : '고정';
+      pin.addEventListener('click', () => togglePin(n));
+      const del = el('button', 'icon-btn', '✕');
+      del.type = 'button'; del.title = '삭제';
+      del.addEventListener('click', () => removeNote(n));
+      acts.appendChild(pin); acts.appendChild(del);
+      head.appendChild(acts);
+      card.appendChild(head);
+
+      card.appendChild(el('div', 'note-title', n.title));
+      if (n.content) card.appendChild(el('div', 'note-body', n.content));
+
+      const meta = el('div', 'note-meta');
+      meta.appendChild(el('span', null, (n.author_name || '익명') + ' · ' + timeAgo(n.created_at)));
+      card.appendChild(meta);
+      list.appendChild(card);
+    });
+  }
+
+  async function togglePin(n) {
+    const { data, error } = await db.from('notes').update({ pinned: !n.pinned }).eq('id', n.id).select();
+    if (error) return toast('실패: ' + error.message, true);
+    if (data && data[0]) applyNote(data[0]);
+    renderNotes();
+  }
+
+  async function removeNote(n) {
+    if (!confirm('이 글을 삭제할까요?\n\n' + n.title)) return;
+    const { error } = await db.from('notes').delete().eq('id', n.id);
+    if (error) return toast('실패: ' + error.message, true);
+    state.notes = state.notes.filter((x) => x.id !== n.id);
+    renderNotes();
+    toast('삭제했어요');
+  }
+
+  // ── 공동 할 일 ─────────────────────────────────────────
+  function renderTodos() {
+    const list = $('#todoList');
+    list.innerHTML = '';
+    const done = state.todos.filter((t) => t.done).length;
+    $('#todoCount').textContent = done + '/' + state.todos.length;
+
+    if (!state.todos.length) {
+      const e = el('div', 'empty');
+      e.innerHTML = '<span class="big">✅</span>아직 할 일이 없습니다. 위에서 첫 항목을 추가해 보세요.';
+      list.appendChild(e);
+      return;
+    }
+
+    const sorted = state.todos.slice().sort((a, b) => (Number(a.done) - Number(b.done)) || (new Date(a.created_at) - new Date(b.created_at)));
+    sorted.forEach((t) => {
+      const row = el('div', 'todo' + (t.done ? ' done' : ''));
+      const cb = el('input');
+      cb.type = 'checkbox'; cb.checked = !!t.done;
+      cb.setAttribute('aria-label', t.title + ' 완료');
+      cb.addEventListener('change', () => toggleTodo(t, cb));
+      row.appendChild(cb);
+      row.appendChild(el('span', 't-title', t.title));
+      if (t.assignee) row.appendChild(el('span', 'who', '@' + t.assignee));
+      const del = el('button', 'icon-btn', '✕');
+      del.type = 'button'; del.title = '삭제';
+      del.addEventListener('click', () => removeTodo(t));
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  async function toggleTodo(t, cb) {
+    const next = cb.checked;
+    const { data, error } = await db.from('todos').update({ done: next }).eq('id', t.id).select();
+    if (error) { cb.checked = !next; return toast('실패: ' + error.message, true); }
+    if (data && data[0]) applyTodo(data[0]);
+    renderTodos();
+  }
+
+  async function removeTodo(t) {
+    const { error } = await db.from('todos').delete().eq('id', t.id);
+    if (error) return toast('실패: ' + error.message, true);
+    state.todos = state.todos.filter((x) => x.id !== t.id);
+    renderTodos();
+  }
+
+  // ── 상태 반영 (실시간 이벤트 공용) ─────────────────────
+  function applyPickle(row) {
+    const i = state.pickles.findIndex((x) => x.id === row.id);
+    if (i >= 0) state.pickles[i] = row; else state.pickles.push(row);
+  }
+  function applyNote(row) {
+    const i = state.notes.findIndex((x) => x.id === row.id);
+    if (i >= 0) state.notes[i] = row; else state.notes.push(row);
+  }
+  function applyTodo(row) {
+    const i = state.todos.findIndex((x) => x.id === row.id);
+    if (i >= 0) state.todos[i] = row; else state.todos.push(row);
+  }
+
+  // ── 실시간 구독 ────────────────────────────────────────
+  function setLive(on, text) {
+    state.live = on;
+    const box = $('#live');
+    box.classList.toggle('on', on === true);
+    box.classList.toggle('off', on === false);
+    $('#liveText').textContent = text;
+  }
+
+  function subscribe() {
+    if (state.channel) { db.removeChannel(state.channel); state.channel = null; }
+    setLive(null, '연결 중…');
+
+    const room = state.room;
+    const filter = 'room_code=eq.' + room;
+    const channel = db.channel('room:' + room + ':' + Math.random().toString(36).slice(2, 7))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pickles', filter }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          const id = payload.old && payload.old.id;
+          state.pickles = state.pickles.filter((x) => x.id !== id);
+        } else if (payload.new && payload.new.id) {
+          applyPickle(payload.new);
+        }
+        renderPickles();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notes', filter }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          const id = payload.old && payload.old.id;
+          state.notes = state.notes.filter((x) => x.id !== id);
+        } else if (payload.new && payload.new.id) {
+          applyNote(payload.new);
+        }
+        renderNotes();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'todos', filter }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          const id = payload.old && payload.old.id;
+          state.todos = state.todos.filter((x) => x.id !== id);
+        } else if (payload.new && payload.new.id) {
+          applyTodo(payload.new);
+        }
+        renderTodos();
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') setLive(true, 'Live');
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setLive(false, '연결 끊김');
+        else if (status === 'CLOSED') setLive(false, '연결 끊김');
+      });
+
+    state.channel = channel;
+  }
+
+  // ── 내 피클 등록/수정 ──────────────────────────────────
+  async function ensureMyPickle(profile) {
+    const room = state.room;
+    const { data: existing, error: findErr } = await db.from('pickles').select('*')
+      .eq('room_code', room).eq('pickle_name', profile.name).maybeSingle();
+    if (findErr) { toast('내 카드 확인 실패: ' + findErr.message, true); return; }
+
+    if (existing) {
+      const { data, error } = await db.from('pickles')
+        .update({ owner_name: profile.owner || null, emoji: profile.emoji || '🥒' })
+        .eq('id', existing.id).select();
+      if (error) return toast('저장 실패: ' + error.message, true);
+      if (data && data[0]) applyPickle(data[0]);
+    } else {
+      const { data, error } = await db.from('pickles').insert({
+        room_code: room,
+        pickle_name: profile.name,
+        owner_name: profile.owner || null,
+        emoji: profile.emoji || '🥒',
+        status: '대기중',
+        message: null
+      }).select();
+      if (error) return toast('등록 실패: ' + error.message, true);
+      if (data && data[0]) applyPickle(data[0]);
+    }
+    renderAll();
+  }
+
+  // ── 모달 ───────────────────────────────────────────────
+  let emojiPick = '🥒';
+  function openProfile() {
+    const p = state.me || { name: '', owner: '', emoji: '🥒' };
+    $('#pfName').value = p.name || '';
+    $('#pfOwner').value = p.owner || '';
+    emojiPick = p.emoji || '🥒';
+    renderEmojiGrid();
+    $('#profileModal').classList.add('show');
+    setTimeout(() => $('#pfName').focus(), 50);
+  }
+  function renderEmojiGrid() {
+    const g = $('#pfEmoji');
+    g.innerHTML = '';
+    EMOJIS.forEach((e) => {
+      const b = el('button', null, e);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(e === emojiPick));
+      b.addEventListener('click', () => { emojiPick = e; renderEmojiGrid(); });
+      g.appendChild(b);
+    });
+  }
+  function closeModals() { document.querySelectorAll('.modal-bg').forEach((m) => m.classList.remove('show')); }
+
+  async function saveMyProfile() {
+    const name = $('#pfName').value.trim();
+    const owner = $('#pfOwner').value.trim();
+    if (!name) { toast('피클 이름을 넣어 주세요', true); return; }
+    if (name.length > 24) { toast('이름은 24자까지입니다', true); return; }
+    state.me = { name, owner, emoji: emojiPick };
+    saveProfile(state.me);
+    closeModals();
+    await ensureMyPickle(state.me);
+    toast('내 피클을 저장했어요');
+  }
+
+  // ── 이벤트 연결 ────────────────────────────────────────
+  $('#btnProfile').addEventListener('click', openProfile);
+  $('#pfSave').addEventListener('click', saveMyProfile);
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
+  document.querySelectorAll('.modal-bg').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+
+  $('#noteFilters').addEventListener('click', (e) => {
+    const b = e.target.closest('.filter');
+    if (!b) return;
+    state.filter = b.dataset.cat;
+    $('#noteFilters').querySelectorAll('.filter').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    renderNotes();
+  });
+
+  $('#noteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('#noteTitle').value.trim();
+    if (!title) return;
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    const { data, error } = await db.from('notes').insert({
+      room_code: state.room,
+      author_name: state.me ? state.me.name : '익명',
+      category: $('#noteCat').value,
+      title,
+      content: $('#noteBody').value.trim() || null
+    }).select();
+    btn.disabled = false;
+    if (error) return toast('등록 실패: ' + error.message, true);
+    if (data && data[0]) applyNote(data[0]);
+    $('#noteTitle').value = ''; $('#noteBody').value = '';
+    if (state.filter !== '전체' && state.filter !== $('#noteCat').value) {
+      state.filter = '전체';
+      $('#noteFilters').querySelectorAll('.filter').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.cat === '전체')));
+    }
+    renderNotes();
+    toast('올렸어요');
+  });
+
+  $('#todoForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('#todoTitle').value.trim();
+    if (!title) return;
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    const { data, error } = await db.from('todos').insert({
+      room_code: state.room,
+      title,
+      assignee: $('#todoAssignee').value.trim() || null,
+      created_by: state.me ? state.me.name : '익명'
+    }).select();
+    btn.disabled = false;
+    if (error) return toast('추가 실패: ' + error.message, true);
+    if (data && data[0]) applyTodo(data[0]);
+    $('#todoTitle').value = ''; $('#todoAssignee').value = '';
+    renderTodos();
+    toast('할 일을 추가했어요');
+  });
+
+  $('#btnSwitchRoom').addEventListener('click', () => {
+    $('#rfCode').value = state.room;
+    $('#roomModal').classList.add('show');
+    setTimeout(() => $('#rfCode').select(), 50);
+  });
+  $('#rfGo').addEventListener('click', () => {
+    const raw = $('#rfCode').value.trim();
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(raw)) { toast('영문·숫자·- _ 만, 32자까지 됩니다', true); return; }
+    const url = roomUrl(raw);
+    location.href = url;
+  });
+
+  $('#roomChip').addEventListener('click', async (e) => {
+    e.preventDefault();
+    const url = roomUrl(state.room);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('방 링크를 복사했어요 — 다른 피클에게 보내면 같은 방으로 들어옵니다');
+    } catch (err) {
+      window.prompt('아래 링크를 복사해 주세요', url);
+    }
+  });
+
+  $('#noticeClose').addEventListener('click', () => {
+    $('#notice').style.display = 'none';
+    localStorage.setItem(LS_NOTICE, '1');
+  });
+
+  // ── 시작 ───────────────────────────────────────────────
+  async function boot() {
+    state.room = readRoomFromUrl();
+    $('#roomLabel').textContent = state.room;
+    document.title = '🥒 피클 합동 비서실 · ' + state.room;
+    if (localStorage.getItem(LS_NOTICE) === '1') $('#notice').style.display = 'none';
+
+    state.me = loadProfile();
+    if (state.me && state.me.name) await ensureMyPickle(state.me);
+
+    await loadAll();
+    subscribe();
+
+    // 60초마다 "n분 전" 표시를 갱신
+    setInterval(() => { renderPickles(); renderNotes(); }, 60000);
+  }
+
+  boot().catch((err) => { toast('시작 실패: ' + err.message, true); });
+})();
+</script>
+</body>
+</html>
