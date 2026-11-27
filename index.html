@@ -206,11 +206,11 @@
   .todo.done .t-title{text-decoration:line-through;color:#a4b1a8}
   .todo .who{font-size:11.5px;font-weight:700;color:#4b6b58;background:#eef5ef;border-radius:999px;padding:2px 8px;flex:0 0 auto}
 
-  .empty{
+  .empty-box{
     border:1.5px dashed #dbe4da;border-radius:var(--radius-sm);padding:26px 18px;text-align:center;color:var(--muted);
     font-size:13.5px;background:linear-gradient(180deg,#fcfdfb,#fff);
   }
-  .empty .big{font-size:26px;display:block;margin-bottom:6px}
+  .empty-box .big{font-size:26px;display:block;margin-bottom:6px}
 
   /* ---------- modal ---------- */
   .modal-bg{
@@ -248,9 +248,13 @@
     .sec-head .hint{display:none}
     .topbar-inner{gap:8px}
     .brand{font-size:16px}
-    .chip.hide-sm{display:none}
     .grid{grid-template-columns:1fr 1fr}
-    @media (max-width:430px){.grid{grid-template-columns:1fr}}
+    .composer .row > select{flex:0 0 96px}
+  }
+  @media (max-width:430px){
+    .grid{grid-template-columns:1fr}
+    .composer .row > select{flex:1 1 100%}
+    .todo-add input[type=text].assignee{flex:1 1 100%}
   }
 </style>
 </head>
@@ -265,7 +269,7 @@
     <a class="chip" href="#" id="roomChip" title="방 링크 복사">
       방 <code id="roomLabel">default</code> <span aria-hidden="true">🔗</span>
     </a>
-    <button class="btn btn-sm hide-sm" id="btnSwitchRoom" type="button">방 바꾸기</button>
+    <button class="btn btn-sm" id="btnSwitchRoom" type="button">방 바꾸기</button>
     <span class="live" id="live"><span class="dot" aria-hidden="true"></span><span id="liveText">연결 중…</span></span>
     <button class="btn btn-sm btn-primary" id="btnProfile" type="button">내 피클</button>
   </div>
@@ -500,7 +504,7 @@
     $('#pickleCount').textContent = state.pickles.length;
 
     if (!state.pickles.length) {
-      const e = el('div', 'empty');
+      const e = el('div', 'empty-box');
       e.innerHTML = '<span class="big">🥒</span>아직 이 방에 등록된 피클이 없습니다.<br>오른쪽 위 <b>내 피클</b>을 눌러 첫 카드를 만들어 보세요.';
       e.style.gridColumn = '1 / -1';
       grid.appendChild(e);
@@ -618,7 +622,7 @@
       .sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || (new Date(b.created_at) - new Date(a.created_at)));
 
     if (!shown.length) {
-      const e = el('div', 'empty');
+      const e = el('div', 'empty-box');
       e.innerHTML = '<span class="big">📋</span>' + (state.notes.length ? '이 분류에는 글이 없습니다.' : '아직 글이 없습니다. 위에 첫 안건이나 메모를 남겨 보세요.');
       list.appendChild(e);
       return;
@@ -675,7 +679,7 @@
     $('#todoCount').textContent = done + '/' + state.todos.length;
 
     if (!state.todos.length) {
-      const e = el('div', 'empty');
+      const e = el('div', 'empty-box');
       e.innerHTML = '<span class="big">✅</span>아직 할 일이 없습니다. 위에서 첫 항목을 추가해 보세요.';
       list.appendChild(e);
       return;
