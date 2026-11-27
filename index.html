@@ -385,7 +385,7 @@
     <h3 id="roomTitle">방 바꾸기</h3>
     <p class="sub">방 코드가 같으면 같은 보드를 봅니다. 새 코드를 넣으면 새 방이 만들어집니다.</p>
     <div class="field">
-      <label for="rfCode">방 코드 (영문·숫자·- _)</label>
+      <label for="rfCode">방 코드 (한글·영문·숫자·- _ · 32자까지)</label>
       <input type="text" id="rfCode" maxlength="32" />
     </div>
     <div class="modal-actions">
@@ -461,9 +461,12 @@
   function statusMeta(key) { return STATUSES.find((s) => s.key === key) || STATUSES[0]; }
 
   // ── 방 코드 ────────────────────────────────────────────
+  const ROOM_RE = /^[\p{L}\p{N}_-]{1,32}$/u;
+
   function readRoomFromUrl() {
-    const raw = new URLSearchParams(location.search).get('room') || 'default';
-    return /^[A-Za-z0-9_-]{1,32}$/.test(raw) ? raw : 'default';
+    let raw = 'default';
+    try { raw = new URLSearchParams(location.search).get('room') || 'default'; } catch (e) { raw = 'default'; }
+    return ROOM_RE.test(raw) ? raw : 'default';
   }
   function roomUrl(code) {
     const u = new URL(location.href);
@@ -915,7 +918,7 @@
   });
   $('#rfGo').addEventListener('click', () => {
     const raw = $('#rfCode').value.trim();
-    if (!/^[A-Za-z0-9_-]{1,32}$/.test(raw)) { toast('영문·숫자·- _ 만, 32자까지 됩니다', true); return; }
+    if (!ROOM_RE.test(raw)) { toast('방 코드는 한글·영문·숫자와 - _ 로 32자까지 됩니다', true); return; }
     const url = roomUrl(raw);
     location.href = url;
   });
